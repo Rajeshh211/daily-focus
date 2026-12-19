@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Daily Focus</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="greet">
+      <h1 id="greeting">Hello</h1>
+      <p id="dateLine" class="muted"></p>
+    </div>
+    <button id="searchBtn" class="icon-btn" title="Search tasks ( / )" aria-label="Search tasks">
+      <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="9" r="6" /><path d="M14 14l4 4" /></svg>
+    </button>
+    <div class="ring" title="Today's progress">
+      <svg viewBox="0 0 44 44" width="52" height="52" aria-hidden="true">
+        <circle class="ring-bg" cx="22" cy="22" r="18" />
+        <circle id="ringFg" class="ring-fg" cx="22" cy="22" r="18" />
+      </svg>
+      <span id="ringText">0/0</span>
+    </div>
+  </header>
+
+  <section id="water" class="water" hidden>
+    <div id="drops" class="drops" role="group" aria-label="Glasses of water today"></div>
+    <span id="waterText" class="muted"></span>
+  </section>
+
+  <div id="waterPromo" class="water-promo" hidden>
+    <span>💧 Want reminders to drink water?</span>
+    <button id="waterPromoOn" class="link">Turn on</button>
+    <button id="waterPromoX" class="icon-btn" title="No thanks" aria-label="No thanks">✕</button>
+  </div>
+
+  <div id="searchBar" class="search" hidden>
+    <input id="searchInput" type="search" placeholder="Search all tasks…" aria-label="Search all tasks" />
+  </div>
+
+  <form id="addForm" class="add" autocomplete="off">
+    <input id="newTitle" type="text" placeholder="What do you need to do?" maxlength="200" aria-label="New task" />
+    <div class="add-row">
+      <div id="preview" class="preview" aria-live="polite"></div>
+      <button type="button" id="optsBtn" class="link" aria-expanded="false">Options</button>
+      <button type="submit" class="add-btn">Add</button>
+    </div>
+    <div id="opts" class="add-opts" hidden>
+      <select id="newDue" aria-label="Due date">
+        <option value="today">Today</option>
+        <option value="tomorrow">Tomorrow</option>
+        <option value="week">Next week</option>
+        <option value="none">No date</option>
+      </select>
+      <input type="time" id="newRemind" title="Remind me at (optional)" aria-label="Reminder time" />
+      <select id="newRepeat" aria-label="Repeat">
+        <option value="">No repeat</option>
+        <option value="daily">Every day</option>
+        <option value="weekdays">Weekdays</option>
+        <option value="weekly">Every week</option>
+        <option value="monthly">Every month</option>
+      </select>
+      <button type="button" id="newPrio" class="chip prio-0" title="Click to change priority">Normal</button>
+    </div>
+  </form>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-view="today" role="tab">Today <span class="count" id="cToday"></span></button>
+    <button class="tab" data-view="upcoming" role="tab">Upcoming <span class="count" id="cUpcoming"></span></button>
+    <button class="tab" data-view="anytime" role="tab">Anytime <span class="count" id="cAnytime"></span></button>
+    <button class="tab" data-view="done" role="tab">Done <span class="count" id="cDone"></span></button>
+  </nav>
+
+  <main>
+    <ul id="list" class="list"></ul>
+    <div id="empty" class="empty" hidden></div>
+  </main>
+
+  <section id="settings" class="settings" hidden>
+    <label><input type="checkbox" id="waterOn" /> 💧 Water reminders</label>
+    <div id="waterCfg" class="water-cfg">
+      <input type="number" id="waterGoal" min="1" max="12" value="8" aria-label="Glasses per day" /> <span>glasses,</span>
+      <input type="time" id="waterFrom" value="09:00" aria-label="From" /> <span>to</span>
+      <input type="time" id="waterTo" value="18:00" aria-label="To" />
+    </div>
+    <div class="settings-sep"></div>
+    <label><input type="checkbox" id="digestOn" /> Morning summary at</label>
+    <input type="time" id="digestTime" value="08:30" aria-label="Summary time" />
+    <p class="muted">Get one notification each morning with the number of tasks for the day.</p>
+    <div class="settings-row">
+      <button id="exportBtn" class="link" title="Download your tasks as a file">Back up tasks</button>
+      <button id="importBtn" class="link" title="Load tasks from a backup file">Restore from backup</button>
+      <button id="helpBtn" class="link">Show tips</button>
+      <input id="importFile" type="file" accept="application/json,.json" hidden />
+    </div>
+    <p class="muted">🔒 Your tasks are stored only in this browser. Nothing is sent anywhere.</p>
+  </section>
+
+  <footer class="foot">
+    <button id="clearDone" class="link" hidden>Clear completed</button>
+    <span class="spacer"></span>
+    <button id="settingsBtn" class="link" aria-expanded="false">Settings</button>
+  </footer>
+
+  <div id="toast" class="toast" hidden>
+    <span id="toastMsg"></span>
+    <button id="toastUndo" class="link">Undo</button>
+  </div>
+
+  <div id="welcome" class="welcome" hidden>
+    <img src="icons/icon128.png" width="56" height="56" alt="" />
+    <h2>Welcome to Daily Focus</h2>
+    <ul>
+      <li><span>✍️</span><div><b>Just type it.</b> “Pay rent tomorrow 9am” sets the date and the reminder for you.</div></li>
+      <li><span>✅</span><div><b>Tick it off.</b> Click the circle when a task is done and watch your day's ring fill up.</div></li>
+      <li><span>🔒</span><div><b>Private.</b> Your tasks stay in this browser. No account, no sign-up.</div></li>
+    </ul>
+    <button id="welcomeGo" class="add-btn big">Get started</button>
+  </div>
+
+  <input id="timePicker" type="time" class="hidden-date" tabindex="-1" aria-hidden="true" />
+  <input id="datePicker" type="date" class="hidden-date" tabindex="-1" aria-hidden="true" />
+  <script src="shared.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

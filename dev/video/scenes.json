@@ -1,0 +1,12 @@
+[
+  { "id": "title",   "title": "", "sub": "", "voice": "Too many things to remember? Meet Daily Focus. A simple to do list that lives right in your browser." },
+  { "id": "welcome", "title": "Ready in one click", "sub": "No account. No setup.", "voice": "There is no account and no setup. Click get started, and you are ready." },
+  { "id": "smart",   "title": "Just type it", "sub": "It understands dates, times and priority.", "voice": "Just type what you need to do. Daily Focus understands the date, the reminder time, and the priority." },
+  { "id": "repeat",  "title": "Repeating tasks", "sub": "Type it once. It comes back by itself.", "voice": "Repeating tasks work the same way. Type it once, and it comes back by itself." },
+  { "id": "today",   "title": "Your day in one list", "sub": "Today, Upcoming, Anytime and Done.", "voice": "Everything for today sits in one clear list." },
+  { "id": "done",    "title": "Tick it off", "sub": "Watch your day fill up.", "voice": "Tick a task off, and watch your progress ring fill up." },
+  { "id": "water",   "title": "Stay hydrated", "sub": "Gentle water reminders across your working hours.", "voice": "It even reminds you to drink water, spread across your working hours. One click logs a glass." },
+  { "id": "search",  "title": "Find anything", "sub": "Search every task in a second.", "voice": "Search finds any task in a second." },
+  { "id": "privacy", "title": "Private by design", "sub": "Your tasks never leave your browser.", "voice": "And it is private. Your tasks never leave your browser." },
+  { "id": "end",     "title": "", "sub": "", "voice": "Daily Focus. Simple, private, and built with A I." }
+]

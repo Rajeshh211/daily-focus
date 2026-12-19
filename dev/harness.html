@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<meta charset="UTF-8" />
+<title>Daily Focus – test harness</title>
+<script>
+  // Loads the real popup.html with a chrome.storage stand-in. Serve the plugin folder over http.
+  fetch("../daily-focus/popup.html").then((r) => r.text()).then((html) => {
+    html = html
+      .replace("<head>", '<head><base href="../daily-focus/">')
+      .replace('<script src="shared.js">', '<script src="../dev/chrome-stub.js"><\/script><script src="shared.js">');
+    document.open();
+    document.write(html);
+    document.close();
+  });
+</script>

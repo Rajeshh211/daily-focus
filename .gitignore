@@ -1,0 +1,13 @@
+# local tool settings
+.claude/settings.local.json
+# build leftovers
+__pycache__/
+node_modules/
+*.zip
+
+# Secrets and environment files
+.env
+.env.*
+!.env.example
+*.pem
+*.key

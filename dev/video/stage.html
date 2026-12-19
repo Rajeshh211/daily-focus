@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Daily Focus – demo stage</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1280px; height: 720px; overflow: hidden; background: #07070f; color: #fff;
+    font-family: "Segoe UI", system-ui, sans-serif; }
+  #bg { position: absolute; inset: 0;
+    background:
+      radial-gradient(620px 420px at 12% 18%, rgba(124, 92, 255, 0.55), transparent 70%),
+      radial-gradient(560px 460px at 88% 86%, rgba(0, 200, 255, 0.38), transparent 70%),
+      radial-gradient(420px 320px at 70% 8%, rgba(255, 64, 190, 0.30), transparent 70%),
+      #07070f; }
+  #grid { position: absolute; inset: 0; opacity: 0.16;
+    background-image: linear-gradient(rgba(255,255,255,.35) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.35) 1px, transparent 1px);
+    background-size: 48px 48px; mask-image: linear-gradient(180deg, transparent 0%, #000 60%, transparent 100%); }
+
+  #left { position: absolute; left: 76px; top: 0; bottom: 0; width: 560px; display: flex; flex-direction: column; justify-content: center; }
+  .brand { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 600; letter-spacing: .3px; opacity: .92; margin-bottom: 36px; }
+  .brand img { width: 40px; height: 40px; border-radius: 10px; box-shadow: 0 0 24px rgba(124, 92, 255, .9); }
+  #cap { margin: 0; padding-bottom: 0.14em; font-size: 62px; line-height: 1.06; font-weight: 750; letter-spacing: -1.5px;
+    background: linear-gradient(92deg, #fff 10%, #b8a8ff 55%, #5fe1ff 100%); -webkit-background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 22px rgba(124, 92, 255, .55)); }
+  #sub { margin: 10px 0 0; font-size: 27px; line-height: 1.3; color: #c9cbe6; max-width: 520px; }
+  .swap { transition: opacity .35s ease, transform .35s ease; }
+  .swap.out { opacity: 0; transform: translateY(14px); }
+
+  #phone { position: absolute; right: 72px; top: 31px; width: 532px; height: 658px; border-radius: 22px; overflow: hidden;
+    background: #15171f; border: 1px solid rgba(160, 150, 255, .55);
+    box-shadow: 0 0 0 6px rgba(124, 92, 255, .12), 0 0 70px rgba(124, 92, 255, .65), 0 30px 80px rgba(0, 0, 0, .7); }
+  #app { width: 380px; height: 470px; border: 0; transform: scale(1.4); transform-origin: 0 0; background: #15171f; }
+
+  #cursor { position: absolute; left: 0; top: 0; width: 26px; height: 26px; z-index: 20; transform: translate(900px, 760px);
+    transition: transform .6s cubic-bezier(.3, .1, .2, 1); filter: drop-shadow(0 2px 4px rgba(0,0,0,.7)); }
+  #ripple { position: absolute; left: 0; top: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; z-index: 19;
+    border: 3px solid #8fe9ff; opacity: 0; }
+  #ripple.go { animation: rip .45s ease-out; }
+  @keyframes rip { from { opacity: .95; scale: .3; } to { opacity: 0; scale: 1.5; } }
+
+  .card { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    background:
+      radial-gradient(700px 480px at 50% 42%, rgba(124, 92, 255, 0.55), transparent 70%),
+      radial-gradient(520px 380px at 80% 90%, rgba(0, 200, 255, 0.30), transparent 70%),
+      #07070f;
+    transition: opacity .6s ease; }
+  .card.hide { opacity: 0; pointer-events: none; }
+  .card img { width: 132px; height: 132px; border-radius: 30px; box-shadow: 0 0 90px rgba(124, 92, 255, 1), 0 0 20px rgba(95, 225, 255, .6); }
+  .card h2 { margin: 34px 0 0; padding-bottom: 0.12em; font-size: 96px; font-weight: 800; letter-spacing: -2.5px;
+    background: linear-gradient(92deg, #fff 15%, #b8a8ff 60%, #5fe1ff 100%); -webkit-background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 30px rgba(124, 92, 255, .7)); }
+  .card p { margin: 14px 0 0; font-size: 32px; color: #c9cbe6; }
+  .card small { margin-top: 30px; font-size: 19px; color: #8f93b8; letter-spacing: .4px; }
+</style>
+</head>
+<body>
+  <div id="bg"></div>
+  <div id="grid"></div>
+
+  <div id="left">
+    <div class="brand"><img src="../../daily-focus/icons/icon128.png" alt="" /> Daily Focus</div>
+    <h1 id="cap" class="swap out"></h1>
+    <p id="sub" class="swap out"></p>
+  </div>
+
+  <div id="phone"><iframe id="app" title="Daily Focus"></iframe></div>
+
+  <svg id="cursor" viewBox="0 0 24 24"><path d="M4 2l15 11.5h-7.6L15.6 21l-3 1.3-4.1-7.6L4 19z" fill="#fff" stroke="#111" stroke-width="1.4" stroke-linejoin="round"/></svg>
+  <div id="ripple"></div>
+
+  <div id="titleCard" class="card">
+    <img src="../../daily-focus/icons/icon128.png" alt="" />
+    <h2>Daily Focus</h2>
+    <p>Your day, one click away.</p>
+  </div>
+  <div id="endCard" class="card hide">
+    <img src="../../daily-focus/icons/icon128.png" alt="" />
+    <h2>Daily Focus</h2>
+    <p>Simple. Private. Yours.</p>
+    <small>A Chrome extension · built with AI</small>
+  </div>
+
+<script src="durations.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const app = $("app");
+const D = () => app.contentDocument;
+const q = (sel) => D().querySelector(sel);
+const DUR = window.DUR || {};
+let SCENES = [];
+window.__marks = [];
+window.__done = false;
+
+async function setCaption(title, sub) {
+  $("cap").classList.add("out"); $("sub").classList.add("out");
+  await sleep(300);
+  $("cap").textContent = title; $("sub").textContent = sub;
+  $("cap").classList.remove("out");
+  await sleep(120);
+  $("sub").classList.remove("out");
+}
+function point(el) {
+  const fr = app.getBoundingClientRect(), s = fr.width / 380, r = el.getBoundingClientRect();
+  return [fr.left + (r.left + r.width / 2) * s, fr.top + (r.top + r.height / 2) * s];
+}
+async function moveTo(el) {
+  const [x, y] = point(el);
+  $("cursor").style.transform = `translate(${x - 4}px, ${y - 2}px)`;
+  await sleep(680);
+  return [x, y];
+}
+async function click(el, pause = 450) {
+  const [x, y] = await moveTo(el);
+  const rp = $("ripple");
+  rp.style.transform = `translate(${x}px, ${y}px)`;
+  rp.classList.remove("go"); void rp.offsetWidth; rp.classList.add("go");
+  await sleep(120);
+  el.click();
+  await sleep(pause);
+}
+async function typeInto(input, text, per = 62) {
+  input.focus();
+  for (const ch of text) {
+    input.value += ch;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    await sleep(per + Math.random() * 40);
+  }
+}
+async function addTask(text, hold = 900) {
+  const input = q("#newTitle");
+  await moveTo(input);
+  await typeInto(input, text);
+  await sleep(hold);
+  q("#addForm").requestSubmit();
+  await sleep(700);
+}
+const taskCheck = (title) => [...D().querySelectorAll(".task")].find((li) => li.textContent.includes(title)).querySelector(".check");
+
+const ACTIONS = {
+  async title() { await sleep(400); },
+  async welcome() { await sleep(1500); await click(q("#welcomeGo"), 700); },
+  async smart() { await addTask("Call bank tomorrow 3pm !high", 1900); },
+  async repeat() { await addTask("Team standup every weekday 9:30am", 1500); },
+  async today() {
+    await addTask("Send report today 5pm", 600);
+    await addTask("Buy milk", 400);
+  },
+  async done() {
+    await click(taskCheck("complete your first task"), 900);
+    await click(taskCheck("Buy milk"), 900);
+  },
+  async water() {
+    await click(q("#waterPromoOn"), 800);
+    for (let i = 0; i < 3; i++) await click(D().querySelectorAll(".drop")[i], 420);
+  },
+  async search() {
+    await click(q("#searchBtn"), 400);
+    await typeInto(q("#searchInput"), "bank", 150);
+    await sleep(900);
+  },
+  async privacy() {
+    q("#searchBtn").click();
+    await sleep(300);
+    await click(q("#settingsBtn"), 600);
+    D().scrollingElement.scrollTo({ top: 9999, behavior: "smooth" });
+  },
+  async end() { await sleep(400); },
+};
+
+async function run() {
+  const t0 = performance.now();
+  window.__t0wall = Date.now();
+  $("cursor").style.transform = "translate(960px, 520px)";
+  for (const sc of SCENES) {
+    const start = performance.now();
+    window.__marks.push({ id: sc.id, t: (start - t0) / 1000 });
+    if (sc.id === "end") $("endCard").classList.remove("hide");
+    else if (sc.id !== "title") setCaption(sc.title, sc.sub);
+    await ACTIONS[sc.id]();
+    const need = ((DUR[sc.id] || 3) + 0.7) * 1000;
+    const spent = performance.now() - start;
+    if (spent < need) await sleep(need - spent);
+    if (sc.id === "title") { $("titleCard").classList.add("hide"); await sleep(650); }
+  }
+  await sleep(1600);
+  window.__total = (performance.now() - t0) / 1000;
+  window.__done = true;
+}
+
+window.startDemo = async () => {
+  localStorage.removeItem("df-stub"); // fresh install state
+  SCENES = await (await fetch("scenes.json")).json();
+  await new Promise((res) => { app.onload = res; app.src = "../harness.html"; });
+  await sleep(1200); // harness rewrites itself with the real popup
+  run();
+  return true;
+};
+</script>
+</body>
+</html>
