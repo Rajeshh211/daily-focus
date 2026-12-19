@@ -45,3 +45,77 @@ as above. For one-click install, publish it to the Chrome Web Store; a draft lis
 - `shared.js` holds the logic used by both the popup and the background worker.
 - Logic tests: `node ../dev/test-shared.js`
 - UI test page: serve the parent folder over http and open `dev/harness.html`.
+
+---
+
+## Assignment 2: AI-Powered Task Creation
+
+### Overview
+Integrated Google Gemini into Daily Focus to convert natural-language instructions into structured, validated task data.
+
+### Features
+- Optional AI Add Task button
+- Gemini API integration through a local Node.js server
+- Structured JSON output
+- JSON Schema validation using Ajv
+- Maximum 3 attempts for invalid responses
+- Existing offline task creation remains available
+- API key stored in server/.env and excluded from Git
+
+### Architecture
+User -> Chrome Extension -> Local Node.js Server -> Gemini API
+-> JSON Validation -> Daily Focus Task Creation
+
+### Model Comparison
+
+Both models were tested using the same five task instructions.
+
+| Metric | Gemini 3.5 Flash | Gemini 3.5 Flash-Lite |
+|---|---|---|
+| Requests | 5 | 5 |
+| Successful responses | 0 | 5 |
+| Valid JSON responses | Not measured | 5/5 |
+| Average latency | 30 seconds (timeout) | 0.53 seconds |
+| Input tokens | Unavailable | Approximately 239 |
+| Output tokens | Unavailable | Approximately 56 |
+| Cost | Not calculated | Not calculated |
+
+### Findings
+- Flash-Lite returned valid JSON for all five test instructions.
+- Flash timed out on all five requests.
+- Flash's JSON accuracy could not be evaluated because no responses were received.
+- Flash-Lite was suitable for this small task-generation workload.
+- Actual API costs were not calculated.
+
+### Validation Testing
+A separate simulation tested three attempts:
+1. Missing required fields and invalid priority: Rejected.
+2. Invalid priority: Rejected.
+3. Valid JSON: Accepted.
+
+This confirms the simulated validation-and-retry decision process.
+Actual Gemini correction retries have not yet been independently verified.
+
+### Running Locally
+1. Open a terminal in the server folder.
+2. Run npm install.
+3. Create server/.env with GEMINI_API_KEY.
+4. Run node index.js.
+5. Load the daily-focus folder as an unpacked Chrome extension.
+6. Enter a task and click AI Add.
+
+The AI feature requires the local server to be running.
+
+### Testing
+- node test-retry.js
+- node benchmark.js
+
+Benchmark results are stored in server/benchmark-results.json.
+
+### Known Limitations
+- AI functionality requires internet access and a running local server.
+- The local server is intended for development, not public deployment.
+- Server-side request restrictions are not yet implemented.
+- The Chrome extension trusts the server's validated response.
+- API pricing and actual cost measurements are pending.
+- Automatic retries are implemented but require further end-to-end failure testing.

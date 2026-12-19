@@ -1,0 +1,82 @@
+[
+  {
+    "model": "gemini-3.5-flash",
+    "instruction": "Remind me to review my Power BI dashboard tomorrow at 3 PM, high priority",
+    "success": false,
+    "latency": 30013,
+    "error": "The operation was aborted due to timeout"
+  },
+  {
+    "model": "gemini-3.5-flash",
+    "instruction": "Schedule a team meeting next Monday at 10 AM",
+    "success": false,
+    "latency": 30008,
+    "error": "The operation was aborted due to timeout"
+  },
+  {
+    "model": "gemini-3.5-flash",
+    "instruction": "Remind me to drink water every day at 9 AM",
+    "success": false,
+    "latency": 30006,
+    "error": "The operation was aborted due to timeout"
+  },
+  {
+    "model": "gemini-3.5-flash",
+    "instruction": "Complete my SQL report on December 25, medium priority",
+    "success": false,
+    "latency": 30005,
+    "error": "The operation was aborted due to timeout"
+  },
+  {
+    "model": "gemini-3.5-flash",
+    "instruction": "Review my monthly expenses next week",
+    "success": false,
+    "latency": 30010,
+    "error": "The operation was aborted due to timeout"
+  },
+  {
+    "model": "gemini-3.5-flash-lite",
+    "instruction": "Remind me to review my Power BI dashboard tomorrow at 3 PM, high priority",
+    "success": true,
+    "latency": 458,
+    "inputTokens": 244,
+    "outputTokens": 59,
+    "errors": ""
+  },
+  {
+    "model": "gemini-3.5-flash-lite",
+    "instruction": "Schedule a team meeting next Monday at 10 AM",
+    "success": true,
+    "latency": 561,
+    "inputTokens": 238,
+    "outputTokens": 58,
+    "errors": ""
+  },
+  {
+    "model": "gemini-3.5-flash-lite",
+    "instruction": "Remind me to drink water every day at 9 AM",
+    "success": true,
+    "latency": 583,
+    "inputTokens": 239,
+    "outputTokens": 58,
+    "errors": ""
+  },
+  {
+    "model": "gemini-3.5-flash-lite",
+    "instruction": "Complete my SQL report on December 25, medium priority",
+    "success": true,
+    "latency": 519,
+    "inputTokens": 239,
+    "outputTokens": 53,
+    "errors": ""
+  },
+  {
+    "model": "gemini-3.5-flash-lite",
+    "instruction": "Review my monthly expenses next week",
+    "success": true,
+    "latency": 545,
+    "inputTokens": 233,
+    "outputTokens": 53,
+    "errors": ""
+  }
+]

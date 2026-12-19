@@ -485,6 +485,48 @@ document.addEventListener("DOMContentLoaded", async () => {
     renderPreview();
     $("newTitle").focus();
   });
+  // Assignment 2: AI-powered task creation
+$("aiAddBtn").addEventListener("click", async () => {
+  const instruction = $("newTitle").value.trim();
+
+  if (!instruction) {
+    alert("Please enter a task first.");
+    return;
+  }
+
+  const button = $("aiAddBtn");
+  button.disabled = true;
+  button.textContent = "Thinking...";
+
+  try {
+    const response = await fetch("http://127.0.0.1:3000/ai-task", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ instruction })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || "AI validation failed.");
+    }
+
+    await addTask(result.task);
+
+    $("newTitle").value = "";
+    renderPreview();
+
+    alert("AI task created successfully!");
+
+  } catch (error) {
+    alert("AI Error: " + error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = "✨ AI Add";
+  }
+});
   $("newTitle").addEventListener("input", renderPreview);
   $("newPrio").onclick = () => { newPrio = (newPrio + 1) % 3; setPrioButton(); };
   $("optsBtn").onclick = () => setExpanded($("optsBtn"), $("opts"), $("opts").hidden);
