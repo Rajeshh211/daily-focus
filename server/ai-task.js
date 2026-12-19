@@ -41,9 +41,20 @@ function checkTask(task) {
   return errors;
 }
 
-async function askGemini(prompt) {
+// Returns the text carried by one Server-Sent Events "data:" line, or "".
+function parseSseLine(line) {
+  const trimmed = line.trim();
+  if (!trimmed.startsWith("data:")) return "";
+
+  const payload = JSON.parse(trimmed.slice(5));
+  return payload.candidates?.[0]?.content?.parts
+    ?.map(p => p.text || "").join("") ?? "";
+}
+
+// Streams the model reply. onText receives each piece as it arrives.
+async function askGemini(prompt, onText = () => {}) {
   const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
+    `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:streamGenerateContent?alt=sse`,
     {
       method: "POST",
       headers: {
@@ -61,21 +72,44 @@ async function askGemini(prompt) {
     }
   );
 
-  const data = await response.json();
-
   if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
     throw new Error(data.error?.message || `HTTP ${response.status}`);
   }
 
-  const text = data.candidates?.[0]?.content?.parts
-    ?.map(p => p.text || "").join("");
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let text = "";
+
+  const handleLine = (line) => {
+    const piece = parseSseLine(line);
+    if (piece) {
+      text += piece;
+      onText(piece);
+    }
+  };
+
+  for await (const chunk of response.body) {
+    buffer += decoder.decode(chunk, { stream: true });
+    let newline;
+    while ((newline = buffer.indexOf("\n")) !== -1) {
+      handleLine(buffer.slice(0, newline));
+      buffer = buffer.slice(newline + 1);
+    }
+  }
+
+  buffer += decoder.decode();
+  handleLine(buffer);
 
   if (!text) throw new Error("Gemini returned no text");
 
   return text;
 }
 
-async function createTaskWithRetry(instruction) {
+async function createTaskWithRetry(instruction, options = {}) {
+  const ask = options.ask || askGemini;
+  const emit = options.onEvent || (() => {});
+
   const today = new Date().toLocaleDateString("en-CA", {
     timeZone: "Asia/Kolkata"
   });
@@ -102,13 +136,14 @@ Rules:
 
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     console.log(`Attempt ${attempt}/${MAX_ATTEMPTS}`);
+    emit({ type: "attempt", attempt });
 
     let raw;
     let task;
     let errors;
 
     try {
-      raw = await askGemini(prompt);
+      raw = await ask(prompt, text => emit({ type: "chunk", attempt, text }));
 
       try {
         task = JSON.parse(raw);
@@ -125,6 +160,7 @@ Rules:
       }
 
       console.log("VALIDATION FAILED:", errors);
+      emit({ type: "validation", attempt, errors });
 
       prompt = `
 Your previous response failed validation.
@@ -168,4 +204,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { createTaskWithRetry, checkTask };
+module.exports = { createTaskWithRetry, checkTask, parseSseLine };

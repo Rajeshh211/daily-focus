@@ -486,6 +486,54 @@ document.addEventListener("DOMContentLoaded", async () => {
     $("newTitle").focus();
   });
   // Assignment 2: AI-powered task creation
+// Reads the server's Server-Sent Events stream and returns the final result.
+async function askAiStream(instruction, onEvent) {
+  const response = await fetch("http://127.0.0.1:3000/ai-task/stream", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ instruction })
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.error || `HTTP ${response.status}`);
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let result = null;
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+
+    buffer += decoder.decode(value, { stream: true });
+    let end;
+    while ((end = buffer.indexOf("\n\n")) !== -1) {
+      const block = buffer.slice(0, end);
+      buffer = buffer.slice(end + 2);
+
+      let event = "message";
+      let data = "";
+      for (const line of block.split("\n")) {
+        if (line.startsWith("event:")) event = line.slice(6).trim();
+        if (line.startsWith("data:")) data += line.slice(5).trim();
+      }
+      if (!data) continue;
+
+      const payload = JSON.parse(data);
+      if (event === "result") result = payload;
+      else onEvent(event, payload);
+    }
+  }
+
+  if (!result) throw new Error("The AI server ended without a result.");
+  return result;
+}
+
 $("aiAddBtn").addEventListener("click", async () => {
   const instruction = $("newTitle").value.trim();
 
@@ -498,18 +546,19 @@ $("aiAddBtn").addEventListener("click", async () => {
   button.disabled = true;
   button.textContent = "Thinking...";
 
+  const streamBox = $("aiStream");
+  streamBox.hidden = false;
+  streamBox.textContent = "";
+
   try {
-    const response = await fetch("http://127.0.0.1:3000/ai-task", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ instruction })
+    const result = await askAiStream(instruction, (event, data) => {
+      if (event === "chunk") streamBox.textContent += data.text;
+      if (event === "validation") {
+        streamBox.textContent = `Attempt ${data.attempt} failed validation: ${data.errors.join("; ")}\nRetrying...\n`;
+      }
     });
 
-    const result = await response.json();
-
-    if (!response.ok || !result.success) {
+    if (!result.success) {
       throw new Error(result.error || "AI validation failed.");
     }
 
@@ -523,6 +572,7 @@ $("aiAddBtn").addEventListener("click", async () => {
   } catch (error) {
     alert("AI Error: " + error.message);
   } finally {
+    streamBox.hidden = true;
     button.disabled = false;
     button.textContent = "✨ AI Add";
   }

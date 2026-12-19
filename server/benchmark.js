@@ -16,6 +16,10 @@ const instructions = [
 ];
 
 const schema = require("./task-schema.json");
+const pricing = require("./pricing.json");
+
+// Flash can think for a long time before it answers, so the limit is generous.
+const TIMEOUT_MS = 180000;
 
 async function test(model, instruction) {
   const start = performance.now();
@@ -25,7 +29,7 @@ async function test(model, instruction) {
       `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
       {
   	method: "POST",
-  	signal: AbortSignal.timeout(30000),
+  	signal: AbortSignal.timeout(TIMEOUT_MS),
   	headers: {
           "Content-Type": "application/json",
           "x-goog-api-key": process.env.GEMINI_API_KEY
@@ -65,7 +69,9 @@ Default due date is today.
         model,
         instruction,
         success: false,
+        validJson: false,
         latency,
+        costUsd: null,
         error: data.error?.message || `HTTP ${response.status}`
       };
     }
@@ -75,16 +81,27 @@ Default due date is today.
 
     if (!raw) throw new Error("Empty response");
 
-    const task = JSON.parse(raw);
-    const errors = checkTask(task);
+    let task = null;
+    let validJson = true;
+    try {
+      task = JSON.parse(raw);
+    } catch {
+      validJson = false;
+    }
+
+    const errors = validJson ? checkTask(task) : ["Invalid JSON"];
+    const inputTokens = data.usageMetadata?.promptTokenCount ?? 0;
+    const outputTokens = data.usageMetadata?.candidatesTokenCount ?? 0;
 
     return {
       model,
       instruction,
-      success: errors.length === 0,
+      success: validJson && errors.length === 0,
+      validJson,
       latency,
-      inputTokens: data.usageMetadata?.promptTokenCount ?? 0,
-      outputTokens: data.usageMetadata?.candidatesTokenCount ?? 0,
+      inputTokens,
+      outputTokens,
+      costUsd: costFor(model, inputTokens, outputTokens),
       errors: errors.join("; ")
     };
 
@@ -93,10 +110,40 @@ Default due date is today.
       model,
       instruction,
       success: false,
+      validJson: false,
       latency: Math.round(performance.now() - start),
+      costUsd: null,
       error: error.message
     };
   }
+}
+
+// Cost in USD from the rates in pricing.json, or null when a rate is unset.
+function costFor(model, inputTokens, outputTokens) {
+  const rate = pricing[model];
+  if (!rate || rate.inputPerMillion == null || rate.outputPerMillion == null) {
+    return null;
+  }
+  return (inputTokens * rate.inputPerMillion +
+          outputTokens * rate.outputPerMillion) / 1_000_000;
+}
+
+function money(value) {
+  return value == null ? "Not set" : `$${value.toFixed(6)}`;
+}
+
+function summarise(results, model) {
+  const rows = results.filter(r => r.model === model);
+  const ok = rows.filter(r => r.success).length;
+  const validJson = rows.filter(r => r.validJson).length;
+  const avgLatency = Math.round(
+    rows.reduce((sum, r) => sum + r.latency, 0) / rows.length
+  );
+  const costs = rows.map(r => r.costUsd);
+  const cost = costs.every(c => c != null)
+    ? costs.reduce((a, b) => a + b, 0)
+    : null;
+  return { model, requests: rows.length, ok, validJson, avgLatency, cost };
 }
 
 (async () => {
@@ -112,16 +159,31 @@ Default due date is today.
   console.table(results.map(r => ({
     Model: r.model,
     Success: r.success,
+    "Valid JSON": r.validJson,
     "Latency (ms)": r.latency,
     "Input tokens": r.inputTokens ?? "N/A",
-    "Output tokens": r.outputTokens ?? "N/A"
+    "Output tokens": r.outputTokens ?? "N/A",
+    "Cost (USD)": money(r.costUsd)
   })));
+
+  const summaries = models.map(m => summarise(results, m));
+  const lines = [
+    "| Metric | " + models.join(" | ") + " |",
+    "|---|" + models.map(() => "---").join("|") + "|",
+    "| Requests | " + summaries.map(s => s.requests).join(" | ") + " |",
+    "| Successful responses | " + summaries.map(s => `${s.ok}/${s.requests}`).join(" | ") + " |",
+    "| Valid JSON | " + summaries.map(s => `${s.validJson}/${s.requests}`).join(" | ") + " |",
+    "| Average latency (ms) | " + summaries.map(s => s.avgLatency).join(" | ") + " |",
+    "| Total cost (USD) | " + summaries.map(s => money(s.cost)).join(" | ") + " |"
+  ];
 
   const fs = require("node:fs");
   fs.writeFileSync(
     "benchmark-results.json",
     JSON.stringify(results, null, 2)
   );
+  fs.writeFileSync("benchmark-table.md", lines.join("\n") + "\n");
 
-  console.log("Results saved to benchmark-results.json");
+  console.log(lines.join("\n"));
+  console.log("Results saved to benchmark-results.json and benchmark-table.md");
 })();

@@ -1,0 +1,13 @@
+{
+  "_note": "USD per 1 million tokens, standard paid tier. Set null when unconfirmed; the benchmark then reports cost as 'Not set'. Check https://ai.google.dev/pricing before relying on a value. Prices change on dates named in each source.",
+  "gemini-3.5-flash-lite": {
+    "inputPerMillion": 0.30,
+    "outputPerMillion": 2.50,
+    "source": "Reported on ai.google.dev, October 2026 (multiple aggregators agree). Verify before publishing."
+  },
+  "gemini-3.5-flash": {
+    "inputPerMillion": 0.75,
+    "outputPerMillion": 3.75,
+    "source": "gemini-3.5-flash is deprecated and routes to gemini-3.6-flash. Rates from the Gemini pricing table: $0.75 input / $3.75 output through Dec 31, 2026; $1.50 / $7.50 from Jan 1, 2027. Update this entry on Jan 1, 2027."
+  }
+}

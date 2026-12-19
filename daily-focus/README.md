@@ -73,19 +73,21 @@ Both models were tested using the same five task instructions.
 | Metric | Gemini 3.5 Flash | Gemini 3.5 Flash-Lite |
 |---|---|---|
 | Requests | 5 | 5 |
-| Successful responses | 0 | 5 |
-| Valid JSON responses | Not measured | 5/5 |
-| Average latency | 30 seconds (timeout) | 0.53 seconds |
-| Input tokens | Unavailable | Approximately 239 |
-| Output tokens | Unavailable | Approximately 56 |
-| Cost | Not calculated | Not calculated |
+| Successful responses | 5/5 | 5/5 |
+| Valid JSON responses | 5/5 | 5/5 |
+| Average latency | 26.1 seconds (range 5.3 to 43.9 s) | 505 ms (range 464 to 552 ms) |
+| Input tokens | 233 to 244 per request | 233 to 244 per request |
+| Output tokens | 34 to 38 per request | 53 to 59 per request |
+| Total cost (5 requests) | $0.001570 | $0.001060 |
+
+Source: `server/benchmark-table.md` and `server/benchmark-results.json`, from one benchmark run with a 180-second timeout. Prices are in `server/pricing.json`, standard paid tier, per 1M tokens:
+- Flash: $0.75 input, $3.75 output. The `gemini-3.5-flash` model is deprecated and routes to `gemini-3.6-flash`, so these are the rates it was billed at. From Jan 1, 2027 the rates rise to $1.50 and $7.50.
+- Flash-Lite: $0.30 input, $2.50 output.
 
 ### Findings
-- Flash-Lite returned valid JSON for all five test instructions.
-- Flash timed out on all five requests.
-- Flash's JSON accuracy could not be evaluated because no responses were received.
-- Flash-Lite was suitable for this small task-generation workload.
-- Actual API costs were not calculated.
+- Both models returned valid JSON for all five test instructions.
+- Flash was slow and variable (5 to 44 seconds). Its first run timed out at 30 seconds, so the limit is now 180 seconds.
+- Flash-Lite was about 50 times faster on average and cost about $0.0002 per request, against about $0.0003 for Flash.
 
 ### Validation Testing
 A separate simulation tested three attempts:

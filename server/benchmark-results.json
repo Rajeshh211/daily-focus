@@ -2,81 +2,111 @@
   {
     "model": "gemini-3.5-flash",
     "instruction": "Remind me to review my Power BI dashboard tomorrow at 3 PM, high priority",
-    "success": false,
-    "latency": 30013,
-    "error": "The operation was aborted due to timeout"
+    "success": true,
+    "validJson": true,
+    "latency": 6094,
+    "inputTokens": 244,
+    "outputTokens": 38,
+    "costUsd": 0.0003255,
+    "errors": ""
   },
   {
     "model": "gemini-3.5-flash",
     "instruction": "Schedule a team meeting next Monday at 10 AM",
-    "success": false,
-    "latency": 30008,
-    "error": "The operation was aborted due to timeout"
+    "success": true,
+    "validJson": true,
+    "latency": 43919,
+    "inputTokens": 238,
+    "outputTokens": 38,
+    "costUsd": 0.000321,
+    "errors": ""
   },
   {
     "model": "gemini-3.5-flash",
     "instruction": "Remind me to drink water every day at 9 AM",
-    "success": false,
-    "latency": 30006,
-    "error": "The operation was aborted due to timeout"
+    "success": true,
+    "validJson": true,
+    "latency": 5263,
+    "inputTokens": 239,
+    "outputTokens": 36,
+    "costUsd": 0.00031425,
+    "errors": ""
   },
   {
     "model": "gemini-3.5-flash",
     "instruction": "Complete my SQL report on December 25, medium priority",
-    "success": false,
-    "latency": 30005,
-    "error": "The operation was aborted due to timeout"
+    "success": true,
+    "validJson": true,
+    "latency": 40597,
+    "inputTokens": 239,
+    "outputTokens": 34,
+    "costUsd": 0.00030675,
+    "errors": ""
   },
   {
     "model": "gemini-3.5-flash",
     "instruction": "Review my monthly expenses next week",
-    "success": false,
-    "latency": 30010,
-    "error": "The operation was aborted due to timeout"
+    "success": true,
+    "validJson": true,
+    "latency": 34734,
+    "inputTokens": 233,
+    "outputTokens": 34,
+    "costUsd": 0.00030225,
+    "errors": ""
   },
   {
     "model": "gemini-3.5-flash-lite",
     "instruction": "Remind me to review my Power BI dashboard tomorrow at 3 PM, high priority",
     "success": true,
-    "latency": 458,
+    "validJson": true,
+    "latency": 485,
     "inputTokens": 244,
     "outputTokens": 59,
+    "costUsd": 0.0002207,
     "errors": ""
   },
   {
     "model": "gemini-3.5-flash-lite",
     "instruction": "Schedule a team meeting next Monday at 10 AM",
     "success": true,
-    "latency": 561,
+    "validJson": true,
+    "latency": 540,
     "inputTokens": 238,
     "outputTokens": 58,
+    "costUsd": 0.00021639999999999997,
     "errors": ""
   },
   {
     "model": "gemini-3.5-flash-lite",
     "instruction": "Remind me to drink water every day at 9 AM",
     "success": true,
-    "latency": 583,
+    "validJson": true,
+    "latency": 552,
     "inputTokens": 239,
     "outputTokens": 58,
+    "costUsd": 0.00021669999999999998,
     "errors": ""
   },
   {
     "model": "gemini-3.5-flash-lite",
     "instruction": "Complete my SQL report on December 25, medium priority",
     "success": true,
-    "latency": 519,
+    "validJson": true,
+    "latency": 486,
     "inputTokens": 239,
     "outputTokens": 53,
+    "costUsd": 0.00020419999999999998,
     "errors": ""
   },
   {
     "model": "gemini-3.5-flash-lite",
     "instruction": "Review my monthly expenses next week",
     "success": true,
-    "latency": 545,
+    "validJson": true,
+    "latency": 464,
     "inputTokens": 233,
     "outputTokens": 53,
+    "costUsd": 0.0002024,
     "errors": ""
   }
 ]
