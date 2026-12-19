@@ -1,67 +1,124 @@
-# Daily Focus - To-Do & Task Tracker
+# Daily Focus – To-Do & Task Tracker
 
-A simple, privacy-focused Chrome Extension for managing daily tasks, reminders, and productivity.
+A simple, private Chrome extension for planning your day.
 
-Daily Focus was developed in two phases, starting with a standalone Chrome Extension and evolving into an AI-enhanced task management solution.
+## What it does
 
-## Phase 1: Chrome Extension Development
+- **Just type it:** `Call bank tomorrow 3pm !high` sets the date, reminder and priority
+- **Repeating tasks:** `Standup every weekday 9:30am`, `Gym every monday`, `Pay rent every month`
+- **Tabs:** Today (with overdue), Upcoming, Anytime, Done
+- **Progress:** a ring for today, "done this week", and a day streak
+- **Reminders:** desktop notifications with **Mark done** / **Snooze 10 min**, plus an optional morning summary
+- **Water reminders (optional):** Settings → 💧 Water reminders. Spreads 8 glasses between 9:00 and 18:00 (both adjustable), skips the nudge when you are ahead, and logs a glass with one click
+- **Search:** click the magnifier or press `/`
+- **Backup:** Settings → Back up tasks / Restore from backup
+- **Private:** no account, no network access; see [PRIVACY.md](daily-focus/PRIVACY.md)
+- Light/dark mode follows your system; `Alt+Shift+T` opens the popup
 
-Built a Chrome Extension to help users organize daily activities.
+## Words it understands
 
-### Key Features
-- Natural language task creation
-- Recurring tasks and reminders
-- Task priority management
-- Daily progress tracking and streaks
-- Desktop notifications
-- Optional water reminders
-- Task backup and restore
-- Light and dark mode
-- Offline functionality
+| You type | It sets |
+|---|---|
+| `today`, `tomorrow`, `friday`, `next week`, `in 3 days`, `25 dec` | the date |
+| `3pm`, `9:30am`, `14:30` | a reminder |
+| `every day`, `every weekday`, `every week`, `every month`, `every monday` | a repeat |
+| `!high`, `!med` | the priority |
+| `someday` | no date (goes to Anytime) |
 
-## Phase 2: AI Integration & Performance Testing
+Anything else stays in the task name. A task with no date word is due today.
 
-Extended Daily Focus with Google Gemini integration to convert natural language into structured tasks.
+## Install (developer mode)
 
-### Key Features
-- Google Gemini API integration
-- Local Node.js backend
-- Structured JSON responses
+1. Open `chrome://extensions`
+2. Turn on **Developer mode** (top right)
+3. Click **Load unpacked** and select the `daily-focus` folder in this repository
+4. Pin the extension from the puzzle-piece menu
+
+## Sharing
+
+Zip the contents of the `daily-focus` folder (so `manifest.json` is at the zip root). Others can unzip and load it
+as above. For one-click install, publish it to the Chrome Web Store; a draft listing is in
+[STORE_LISTING.md](daily-focus/STORE_LISTING.md).
+
+## Development
+
+- `daily-focus/shared.js` holds the logic used by both the popup and the background worker.
+- Logic tests: run `node dev/test-shared.js` from the repository root.
+- UI test page: serve the repository root over http and open `dev/harness.html`.
+
+---
+
+## Assignment 2: AI-Powered Task Creation
+
+### Overview
+Integrated Google Gemini into Daily Focus to convert natural-language instructions into structured, validated task data.
+
+### Features
+- Optional AI Add Task button
+- Gemini API integration through a local Node.js server
+- Streams the model reply to the popup while it arrives
+- Structured JSON output
 - JSON Schema validation using Ajv
-- Automatic retry handling
-- AI model benchmarking and comparison
-- Existing offline functionality preserved
+- Maximum 3 attempts for invalid responses
+- Existing offline task creation remains available
+- API key stored in server/.env and excluded from Git
 
-### Benchmark Highlights
+### Architecture
+User -> Chrome Extension -> Local Node.js Server -> Gemini API
+-> JSON Validation -> Daily Focus Task Creation
 
-Two Gemini models were evaluated using five task instructions each.
+### Model Comparison
 
-- **Gemini 3.5 Flash:** All five requests timed out.
-- **Gemini 3.5 Flash-Lite:** Five successful responses with valid JSON.
-- **Average Flash-Lite latency:** 0.53 seconds.
+Both models were tested using the same five task instructions.
 
-These results reflect the recorded test runs, not general model performance.
+| Metric | Gemini 3.5 Flash | Gemini 3.5 Flash-Lite |
+|---|---|---|
+| Requests | 5 | 5 |
+| Successful responses | 5/5 | 5/5 |
+| Valid JSON responses | 5/5 | 5/5 |
+| Average latency | 26.1 seconds (range 5.3 to 43.9 s) | 505 ms (range 464 to 552 ms) |
+| Input tokens | 233 to 244 per request | 233 to 244 per request |
+| Output tokens | 34 to 38 per request | 53 to 59 per request |
+| Total cost (5 requests) | $0.001570 | $0.001060 |
 
-## Project Structure
+Source: `server/benchmark-table.md` and `server/benchmark-results.json`, from one benchmark run with a 180-second timeout. Prices are in `server/pricing.json`, standard paid tier, per 1M tokens:
+- Flash: $0.75 input, $3.75 output. The `gemini-3.5-flash` model is deprecated and routes to `gemini-3.6-flash`, so these are the rates it was billed at. From Jan 1, 2027 the rates rise to $1.50 and $7.50.
+- Flash-Lite: $0.30 input, $2.50 output.
 
-- `daily-focus/` - Chrome Extension source code
-- `server/` - AI integration, validation, and benchmarking
-- `demo/` - Project demonstrations
-- `dev/` - Development and testing resources
+### Findings
+- Both models returned valid JSON for all five test instructions.
+- Flash was slow and variable (5 to 44 seconds). Its first run timed out at 30 seconds, so the limit is now 180 seconds.
+- Flash-Lite was about 50 times faster on average and cost about $0.0002 per request, against about $0.0003 for Flash.
 
-## Documentation
+### Validation Testing
+A separate simulation tested three attempts:
+1. Missing required fields and invalid priority: Rejected.
+2. Invalid priority: Rejected.
+3. Valid JSON: Accepted.
 
-For complete features, installation instructions, architecture, benchmark results, testing, and known limitations:
+This confirms the simulated validation-and-retry decision process.
+The retry test in `server/test/` uses fixed sample responses. Retries against the live Gemini API have not yet been independently verified.
 
-**[View Detailed Project Documentation](daily-focus/README.md)**
+### Running Locally
+1. Open a terminal in the `server` folder.
+2. Run `npm install`.
+3. Create `server/.env` with `GEMINI_API_KEY`.
+4. Run `node index.js`.
+5. Load the `daily-focus` folder as an unpacked Chrome extension.
+6. Enter a task and click AI Add.
 
-## Project Status
+The AI feature requires the local server to be running.
 
-- ✅ Phase 1: Chrome Extension Development — Completed
-- ✅ Phase 2: AI Integration & Performance Testing — Completed
+### Testing
+- `npm test` in the `server` folder runs the server tests and the shared-logic checks.
+- `node benchmark.js` in the `server` folder re-runs the model comparison (uses the Gemini API).
 
-## Author
+Benchmark results are stored in `server/benchmark-results.json`.
 
-**Rajesh Burnwal**
-
-GitHub: https://github.com/Rajeshh211
+### Known Limitations
+- AI functionality requires internet access and a running local server.
+- The local server is intended for development, not public deployment.
+- Server-side request restrictions are not yet implemented.
+- The Chrome extension trusts the server's validated response.
+- Flash's price changes on Jan 1, 2027. Update `server/pricing.json` on that date.
+- Automatic retries are implemented but require further end-to-end failure testing.
