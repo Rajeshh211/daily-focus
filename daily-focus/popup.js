@@ -485,98 +485,128 @@ document.addEventListener("DOMContentLoaded", async () => {
     renderPreview();
     $("newTitle").focus();
   });
-  // Assignment 2: AI-powered task creation
-// Reads the server's Server-Sent Events stream and returns the final result.
-async function askAiStream(instruction, onEvent) {
-  const response = await fetch("http://127.0.0.1:3000/ai-task/stream", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({ instruction })
-  });
+  // Assignment 2: AI-powered task creation (optional; plain Add works offline)
+  const AI_URL = "http://127.0.0.1:3000/ai-task/stream";
+  const AI_TIMEOUT_MS = 90000; // a bit above the server's 60 s Gemini timeout
+  let aiMsgTimer = null;
 
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({}));
-    throw new Error(error.error || `HTTP ${response.status}`);
+  function showAiMessage(text, isError) {
+    const box = $("aiMsg");
+    box.textContent = text;
+    box.classList.toggle("err", Boolean(isError));
+    box.hidden = false;
+    clearTimeout(aiMsgTimer);
+    aiMsgTimer = setTimeout(() => { box.hidden = true; }, 8000);
   }
 
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-  let result = null;
-
-  while (true) {
-    const { value, done } = await reader.read();
-    if (done) break;
-
-    buffer += decoder.decode(value, { stream: true });
-    let end;
-    while ((end = buffer.indexOf("\n\n")) !== -1) {
-      const block = buffer.slice(0, end);
-      buffer = buffer.slice(end + 2);
-
-      let event = "message";
-      let data = "";
-      for (const line of block.split("\n")) {
-        if (line.startsWith("event:")) event = line.slice(6).trim();
-        if (line.startsWith("data:")) data += line.slice(5).trim();
-      }
-      if (!data) continue;
-
-      const payload = JSON.parse(data);
-      if (event === "result") result = payload;
-      else onEvent(event, payload);
-    }
-  }
-
-  if (!result) throw new Error("The AI server ended without a result.");
-  return result;
-}
-
-$("aiAddBtn").addEventListener("click", async () => {
-  const instruction = $("newTitle").value.trim();
-
-  if (!instruction) {
-    alert("Please enter a task first.");
-    return;
-  }
-
-  const button = $("aiAddBtn");
-  button.disabled = true;
-  button.textContent = "Thinking...";
-
-  const streamBox = $("aiStream");
-  streamBox.hidden = false;
-  streamBox.textContent = "";
-
-  try {
-    const result = await askAiStream(instruction, (event, data) => {
-      if (event === "chunk") streamBox.textContent += data.text;
-      if (event === "validation") {
-        streamBox.textContent = `Attempt ${data.attempt} failed validation: ${data.errors.join("; ")}\n${data.willRetry ? "Retrying once..." : ""}\n`;
-      }
+  // Reads the server's Server-Sent Events stream and returns the final result.
+  async function readAiStream(instruction, onEvent) {
+    const response = await fetch(AI_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ instruction, today: DF.todayStr() }),
+      signal: AbortSignal.timeout(AI_TIMEOUT_MS)
     });
 
-    if (!result.success) {
-      throw new Error(result.error || "AI validation failed.");
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({}));
+      throw new Error(error.error || `HTTP ${response.status}`);
     }
 
-    await addTask(result.task);
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let result = null;
 
-    $("newTitle").value = "";
-    renderPreview();
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
 
-    alert("AI task created successfully!");
+      buffer += decoder.decode(value, { stream: true });
+      let end;
+      while ((end = buffer.indexOf("\n\n")) !== -1) {
+        const block = buffer.slice(0, end);
+        buffer = buffer.slice(end + 2);
 
-  } catch (error) {
-    alert("AI Error: " + error.message);
-  } finally {
-    streamBox.hidden = true;
-    button.disabled = false;
-    button.textContent = "✨ AI Add";
+        let event = "message";
+        let data = "";
+        for (const line of block.split("\n")) {
+          if (line.startsWith("event:")) event = line.slice(6).trim();
+          if (line.startsWith("data:")) data += line.slice(5).trim();
+        }
+        if (!data) continue;
+
+        const payload = JSON.parse(data);
+        if (event === "result") result = payload;
+        else onEvent(event, payload);
+      }
+    }
+
+    if (!result) throw new Error("The AI server ended without a result.");
+    return result;
   }
-});
+
+  // Turns low-level failures into messages a person can act on.
+  async function askAiStream(instruction, onEvent) {
+    try {
+      return await readAiStream(instruction, onEvent);
+    } catch (error) {
+      if (error.name === "TimeoutError") {
+        throw new Error("The AI took too long to respond.");
+      }
+      if (error instanceof TypeError) {
+        throw new Error("Can't reach the AI server. Is it running on 127.0.0.1:3000?");
+      }
+      throw error;
+    }
+  }
+
+  $("aiAddBtn").addEventListener("click", async () => {
+    const instruction = $("newTitle").value.trim();
+
+    if (!instruction) {
+      showAiMessage("Type a task first, then click AI Add.", true);
+      $("newTitle").focus();
+      return;
+    }
+
+    const button = $("aiAddBtn");
+    const streamBox = $("aiStream");
+
+    $("aiMsg").hidden = true;
+    button.disabled = true;
+    button.textContent = "Thinking...";
+    streamBox.hidden = false;
+    streamBox.textContent = "";
+
+    try {
+      const result = await askAiStream(instruction, (event, data) => {
+        if (event === "chunk") streamBox.textContent += data.text;
+        if (event === "busy") streamBox.textContent = "Gemini is busy, trying again shortly...";
+        if (event === "validation") {
+          streamBox.textContent = `Attempt ${data.attempt} failed validation: ${data.errors.join("; ")}\n${data.willRetry ? "Retrying once..." : ""}\n`;
+        }
+      });
+
+      if (!result.success) {
+        throw new Error(result.error || "AI validation failed.");
+      }
+
+      await addTask(result.task);
+
+      $("newTitle").value = "";
+      renderPreview();
+      showAiMessage("AI task created.");
+    } catch (error) {
+      // Fall back to the offline parser: same path as the normal Add button.
+      showAiMessage(`AI failed: ${error.message}\nAdded with the offline parser instead.`, true);
+      $("addForm").requestSubmit();
+    } finally {
+      streamBox.hidden = true;
+      button.disabled = false;
+      button.textContent = "✨ AI Add";
+    }
+  });
   $("newTitle").addEventListener("input", renderPreview);
   $("newPrio").onclick = () => { newPrio = (newPrio + 1) % 3; setPrioButton(); };
   $("optsBtn").onclick = () => setExpanded($("optsBtn"), $("opts"), $("opts").hidden);
