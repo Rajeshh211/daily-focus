@@ -30,7 +30,7 @@ Stay hydrated
 
 Private by design
 - No account. No sign-up. No tracking.
-- Your tasks are stored only in your browser and are never sent anywhere.
+- Your tasks are stored only in your browser. Text is sent out only if you use the optional AI Add button, and then only to a server on your own computer.
 - Back up and restore your tasks with one click.
 
 **Single purpose:** A personal to-do list and reminder tool.
@@ -39,7 +39,8 @@ Private by design
 - storage – saves the user's tasks and settings locally.
 - alarms – checks for due reminders once a minute and refreshes the badge at midnight.
 - notifications – shows task reminders and the optional morning summary.
+- Host access to http://127.0.0.1:3000 – lets the optional AI Add button reach a server the user runs on their own computer.
 
-**Data usage:** Does not collect or use any user data.
+**Data usage:** The developer collects no user data. If the user clicks the optional AI Add button, the text they typed is sent to a local server they run, which forwards it to the Google Gemini API; see PRIVACY.md.
 
 **Still needed before publishing:** screenshots (1280×800), a 440×280 promo tile, and a developer account.
