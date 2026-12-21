@@ -106,15 +106,33 @@ test("invalid JSON is reported as a validation error and retried", async () => {
   assert.equal(result.attempts, 2);
 });
 
-test("three invalid replies in a row fail the request", async () => {
+test("two invalid replies in a row fail the request (one retry only)", async () => {
   const bad = JSON.stringify({ title: "x" });
-  const result = await createTaskWithRetry("Review dashboard", {
-    ask: fakeModel([bad, bad, bad])
-  });
+  let calls = 0;
+  const ask = async (prompt, onText) => {
+    calls++;
+    onText(bad);
+    return bad;
+  };
+
+  const result = await createTaskWithRetry("Review dashboard", { ask });
 
   assert.equal(result.success, false);
-  assert.equal(result.attempts, 3);
-  assert.match(result.error, /failed after 3 attempts/);
+  assert.equal(result.attempts, 2);
+  assert.equal(calls, 2);
+  assert.match(result.error, /failed after 2 attempts/);
+});
+
+test("the validation event says whether another attempt will follow", async () => {
+  const bad = JSON.stringify({ title: "x" });
+  const events = [];
+  await createTaskWithRetry("Review dashboard", {
+    ask: fakeModel([bad, bad]),
+    onEvent: e => events.push(e)
+  });
+
+  const failures = events.filter(e => e.type === "validation");
+  assert.deepEqual(failures.map(e => e.willRetry), [true, false]);
 });
 
 test("an API error stops the request without retrying", async () => {

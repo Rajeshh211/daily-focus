@@ -6,7 +6,8 @@ const ajv = new Ajv({ allErrors: true });
 const validate = ajv.compile(schema);
 
 const MODEL = "gemini-3.5-flash-lite";
-const MAX_ATTEMPTS = 3;
+// The brief says "retry once": one first try plus one retry.
+const MAX_ATTEMPTS = 2;
 
 function checkTask(task) {
   if (!validate(task)) {
@@ -160,7 +161,7 @@ Rules:
       }
 
       console.log("VALIDATION FAILED:", errors);
-      emit({ type: "validation", attempt, errors });
+      emit({ type: "validation", attempt, errors, willRetry: attempt < MAX_ATTEMPTS });
 
       prompt = `
 Your previous response failed validation.
@@ -191,7 +192,7 @@ Correct the response. Return ONLY valid JSON.
 
   return {
     success: false,
-    error: "JSON validation failed after 3 attempts",
+    error: `JSON validation failed after ${MAX_ATTEMPTS} attempts`,
     attempts: MAX_ATTEMPTS
   };
 }

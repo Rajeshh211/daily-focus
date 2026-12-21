@@ -554,7 +554,7 @@ $("aiAddBtn").addEventListener("click", async () => {
     const result = await askAiStream(instruction, (event, data) => {
       if (event === "chunk") streamBox.textContent += data.text;
       if (event === "validation") {
-        streamBox.textContent = `Attempt ${data.attempt} failed validation: ${data.errors.join("; ")}\nRetrying...\n`;
+        streamBox.textContent = `Attempt ${data.attempt} failed validation: ${data.errors.join("; ")}\n${data.willRetry ? "Retrying once..." : ""}\n`;
       }
     });
 

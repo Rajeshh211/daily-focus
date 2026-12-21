@@ -1,7 +1,6 @@
 const { checkTask } = require("./ai-task");
 
 const responses = [
-  '{"title":"Test","priority":5}',
   '{"title":"Test","due":"2026-12-20","priority":5,"remind":null,"repeat":null}',
   '{"title":"Test","due":"2026-12-20","priority":2,"remind":"15:00","repeat":null}'
 ];
@@ -9,7 +8,7 @@ const responses = [
 let success = false;
 
 for (let i = 0; i < responses.length; i++) {
-  console.log(`Attempt ${i + 1}/3`);
+  console.log(`Attempt ${i + 1}/2`);
 
   const task = JSON.parse(responses[i]);
   const errors = checkTask(task);
