@@ -12,7 +12,7 @@ A simple, private Chrome extension for planning your day.
 - **Water reminders (optional):** Settings → 💧 Water reminders. Spreads 8 glasses between 9:00 and 18:00 (both adjustable), skips the nudge when you are ahead, and logs a glass with one click
 - **Search:** click the magnifier or press `/`
 - **Backup:** Settings → Back up tasks / Restore from backup
-- **Private:** no account, no network access; see [PRIVACY.md](daily-focus/PRIVACY.md)
+- **Private:** no account, no tracking, works fully offline. The optional ✨ AI Add button sends the typed text to a local server that calls Gemini; see [PRIVACY.md](daily-focus/PRIVACY.md)
 - Light/dark mode follows your system; `Alt+Shift+T` opens the popup
 
 ## Words it understands
@@ -61,7 +61,12 @@ Integrated Google Gemini into Daily Focus to convert natural-language instructio
 - JSON Schema validation using Ajv
 - Retries once on an invalid response (2 attempts in total), sending the validation errors back to the model
 - Existing offline task creation remains available
-- API key stored in server/.env and excluded from Git
+- API key stays on the server in `server/.env` (excluded from Git); the extension never sees it
+- AI Add is optional: it is the only feature that sends text out (to `127.0.0.1:3000`, then on to Gemini). Plain Add works offline, and is also the fallback if AI Add fails
+- The popup sends its own local date, so relative dates like "tomorrow" follow the user's time zone
+- 60 s timeout on the Gemini call, stopped early if the popup closes
+- 429/503 from Gemini are retried with a short backoff (separate from the validation retry)
+- Only the extension may call the server (Origin check), with a simple rate limit
 
 ### Architecture
 User -> Chrome Extension -> Local Node.js Server -> Gemini API
@@ -103,7 +108,7 @@ Retries against the live Gemini API have not yet been independently verified.
 ### Running Locally
 1. Open a terminal in the `server` folder.
 2. Run `npm install`.
-3. Create `server/.env` with `GEMINI_API_KEY`.
+3. Copy `server/.env.example` to `server/.env` and set `GEMINI_API_KEY` (optional: `GEMINI_MODEL`, `PORT`).
 4. Run `node index.js`.
 5. Load the `daily-focus` folder as an unpacked Chrome extension.
 6. Enter a task and click AI Add.
@@ -111,7 +116,7 @@ Retries against the live Gemini API have not yet been independently verified.
 The AI feature requires the local server to be running.
 
 ### Testing
-- `npm test` in the `server` folder runs the server tests and the shared-logic checks.
+- `npm test` in the `server` folder runs the server tests (`node --test`) and the shared-logic checks.
 - `node benchmark.js` in the `server` folder re-runs the model comparison (uses the Gemini API).
 
 Benchmark results are stored in `server/benchmark-results.json`.
@@ -119,7 +124,8 @@ Benchmark results are stored in `server/benchmark-results.json`.
 ### Known Limitations
 - AI functionality requires internet access and a running local server.
 - The local server is intended for development, not public deployment.
-- Server-side request restrictions are not yet implemented.
+- Request restrictions are basic: an Origin check (extension only) and one shared rate limit. This is not a substitute for real authentication.
+- If you change `PORT`, also change the URL in `daily-focus/popup.js` and `host_permissions` in `daily-focus/manifest.json`.
 - The Chrome extension trusts the server's validated response.
 - Flash's price changes on Jan 1, 2027. Update `server/pricing.json` on that date.
 - Automatic retries are implemented but require further end-to-end failure testing.

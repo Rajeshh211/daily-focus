@@ -2,17 +2,11 @@ const express = require("express");
 require("dotenv").config({ quiet: true });
 
 const { createTaskWithRetry } = require("./ai-task");
+const { originGuard, createRateLimiter } = require("./guards");
 
-const app = express();
-
-app.use(express.json({ limit: "10kb" }));
-
-app.get("/health", (req, res) => {
-  res.json({
-    status: "ok",
-    message: "Daily Focus AI server is running"
-  });
-});
+const PORT = Number(process.env.PORT) || 3000;
+const HOST = "127.0.0.1";
+const RATE_LIMIT_PER_MIN = Number(process.env.RATE_LIMIT_PER_MIN) || 20;
 
 function isValidInstruction(instruction) {
   return typeof instruction === "string" &&
@@ -20,64 +14,115 @@ function isValidInstruction(instruction) {
     instruction.length <= 2000;
 }
 
-// Streams progress as Server-Sent Events: attempt, chunk, validation, result.
-app.post("/ai-task/stream", async (req, res) => {
-  const instruction = req.body?.instruction;
+function createApp({
+  createTask = createTaskWithRetry,
+  rateLimitPerMin = RATE_LIMIT_PER_MIN
+} = {}) {
+  const app = express();
+  const limit = createRateLimiter({ max: rateLimitPerMin });
 
-  if (!isValidInstruction(instruction)) {
-    return res.status(400).json({
-      success: false,
-      error: "Please provide a valid task instruction."
+  app.use(originGuard);
+  app.use(express.json({ limit: "10kb" }));
+
+  // Aborts when the client goes away before the response finished,
+  // so we stop the upstream Gemini call too.
+  function abortOnDisconnect(res) {
+    const controller = new AbortController();
+    res.on("close", () => {
+      if (!res.writableFinished) controller.abort();
     });
+    return controller.signal;
   }
 
-  res.writeHead(200, {
-    "Content-Type": "text/event-stream",
-    "Cache-Control": "no-cache",
-    "Connection": "keep-alive"
+  app.get("/health", (req, res) => {
+    res.json({
+      status: "ok",
+      message: "Daily Focus AI server is running"
+    });
   });
 
-  const send = (event, data) => {
-    res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
-  };
+  // Streams progress as Server-Sent Events: attempt, chunk, busy, validation, result.
+  app.post("/ai-task/stream", limit, async (req, res) => {
+    const instruction = req.body?.instruction;
 
-  try {
-    const result = await createTaskWithRetry(instruction, {
-      onEvent: event => send(event.type, event)
+    if (!isValidInstruction(instruction)) {
+      return res.status(400).json({
+        success: false,
+        error: "Please provide a valid task instruction."
+      });
+    }
+
+    const signal = abortOnDisconnect(res);
+
+    res.writeHead(200, {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache",
+      "Connection": "keep-alive"
     });
-    send("result", result);
-  } catch (error) {
-    send("result", {
-      success: false,
-      error: "Unable to process the AI request."
-    });
-  }
+    res.flushHeaders();
 
-  res.end();
-});
+    const send = (event, data) => {
+      if (res.writableEnded || res.destroyed) return;
+      res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    };
 
-app.post("/ai-task", async (req, res) => {
-  const instruction = req.body?.instruction;
+    try {
+      const result = await createTask(instruction, {
+        today: req.body?.today,
+        signal,
+        onEvent: event => send(event.type, event)
+      });
+      send("result", result);
+    } catch (error) {
+      send("result", {
+        success: false,
+        error: "Unable to process the AI request."
+      });
+    }
 
-  if (!isValidInstruction(instruction)) {
-    return res.status(400).json({
-      success: false,
-      error: "Please provide a valid task instruction."
-    });
-  }
+    res.end();
+  });
 
-  try {
-    const result = await createTaskWithRetry(instruction);
+  app.post("/ai-task", limit, async (req, res) => {
+    const instruction = req.body?.instruction;
 
-    res.status(result.success ? 200 : 422).json(result);
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      error: "Unable to process the AI request."
-    });
-  }
-});
+    if (!isValidInstruction(instruction)) {
+      return res.status(400).json({
+        success: false,
+        error: "Please provide a valid task instruction."
+      });
+    }
 
-app.listen(3000, "127.0.0.1", () => {
-  console.log("Daily Focus AI server running at http://127.0.0.1:3000");
-});
+    const signal = abortOnDisconnect(res);
+
+    try {
+      const result = await createTask(instruction, {
+        today: req.body?.today,
+        signal
+      });
+
+      const status = result.success ? 200 : result.code === "timeout" ? 504 : 422;
+      res.status(status).json(result);
+    } catch (error) {
+      res.status(500).json({
+        success: false,
+        error: "Unable to process the AI request."
+      });
+    }
+  });
+
+  // Bad JSON etc.: short JSON error, no stack trace.
+  app.use((err, req, res, next) => {
+    res.status(err.status || 500).json({ success: false, error: "Bad request." });
+  });
+
+  return app;
+}
+
+if (require.main === module) {
+  createApp().listen(PORT, HOST, () => {
+    console.log(`Daily Focus AI server running at http://${HOST}:${PORT}`);
+  });
+}
+
+module.exports = { createApp };
