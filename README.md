@@ -59,7 +59,7 @@ Integrated Google Gemini into Daily Focus to convert natural-language instructio
 - Streams the model reply to the popup while it arrives
 - Structured JSON output
 - JSON Schema validation using Ajv
-- Maximum 3 attempts for invalid responses
+- Retries once on an invalid response (2 attempts in total), sending the validation errors back to the model
 - Existing offline task creation remains available
 - API key stored in server/.env and excluded from Git
 
@@ -91,13 +91,14 @@ Source: `server/benchmark-table.md` and `server/benchmark-results.json`, from on
 - Flash-Lite was about 50 times faster on average and cost about $0.0002 per request, against about $0.0003 for Flash.
 
 ### Validation Testing
-A separate simulation tested three attempts:
-1. Missing required fields and invalid priority: Rejected.
-2. Invalid priority: Rejected.
-3. Valid JSON: Accepted.
+The server tests (`server/test/ai-task.test.js`) call the real `createTaskWithRetry` with a fake model that returns fixed replies:
+1. Valid first reply: accepted in 1 attempt.
+2. Invalid reply, then valid reply: retried once, and the validation errors are included in the second prompt.
+3. Invalid JSON, then valid reply: treated as a validation error and retried once.
+4. Two invalid replies in a row: rejected after 2 attempts, with no third request.
+5. API error (for example, quota exceeded): stops at once, no retry.
 
-This confirms the simulated validation-and-retry decision process.
-The retry test in `server/test/` uses fixed sample responses. Retries against the live Gemini API have not yet been independently verified.
+Retries against the live Gemini API have not yet been independently verified.
 
 ### Running Locally
 1. Open a terminal in the `server` folder.
